@@ -2,7 +2,7 @@
 import { spawnSync } from 'child_process';
 import fs from 'fs'; import path from 'path';
 
-const skip = new Set(['node_modules', 'out', 'batches', 'private', '.git']);
+const skip = new Set(['node_modules', 'out', 'batches', 'private', '.git', '.backflow', '.superpowers']);
 const files = [];
 (function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -13,8 +13,16 @@ const files = [];
   }
 })('.');
 
+// script bodies sent through the Figma MCP: top-level await and return, so they are compiled as a function body
+const bodies = new Set([path.join('claude', 'place.js')]);
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
 let bad = 0;
 for (const f of files) {
+  if (bodies.has(f)) {
+    try { new AsyncFunction('figma', 'INPUT', fs.readFileSync(f, 'utf8')); } catch (e) { bad++; console.error('FAIL', f, e.message); }
+    continue;
+  }
   const r = spawnSync(process.execPath, ['--check', f], { encoding: 'utf8' });
   if (r.status !== 0) { bad++; console.error('FAIL', f, '\n' + r.stderr); }
 }

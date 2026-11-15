@@ -64,6 +64,23 @@ Requirements: Node 18+, a Chromium (`npx playwright-core install chromium`, or s
 
 Run it again after every merge. Tokens and components are matched by key, so a new run updates the file instead of piling up duplicates, and nothing a designer made is deleted, renamed or overwritten.
 
+## Keep Figma in step with Claude Code
+
+If your team builds with [Claude Code](https://claude.com/claude-code), one command makes the Figma file follow the code without anyone asking for it:
+
+```sh
+npx backflow-cli claude init
+```
+
+It adds a skill, two hooks and a `backflow.sync.json` to your project. Commit them and the whole team gets the same behaviour. From then on:
+
+1. A hook notes every edit Claude makes to a visual file (the `watch` globs in `backflow.sync.json`).
+2. When the work is done, Claude finds the screens those files render and captures **only those** into one file.
+3. You drop that file on the Backflow plugin. This is the only manual step.
+4. Claude puts each new frame where the old one was, through a Figma MCP server. The old frame moves to a page called `Backflow superseded`. Nothing is deleted.
+
+It needs a Figma MCP server connected to Claude Code, plus the usual Backflow setup (batch files, a test account, the app on localhost). If something is missing, the sync waits and coding carries on. Placement in a real Figma file is new in 1.1.0 and still being verified: see the status table in [docs/CLAUDE-SYNC.md](docs/CLAUDE-SYNC.md), which also covers the settings, the commands and how it is built.
+
 ## What lands in Figma
 
 | | What you get | How it's measured |
@@ -103,7 +120,7 @@ Backflow is an independent open-source project and is not affiliated with Figma,
 
 # Reference
 
-Every command below works as `backflow <command>` (installed), `npx backflow-cli <command>`, or from a clone as `node <script>.mjs` (`extract.mjs`, `run-all.mjs`, `pipeline.mjs`, `tokens.mjs`, `componentize.mjs`, `diff.mjs`). Through the CLI, `out/`, saved sessions and `backflow.config.json` live in the folder you run it from; from a clone they live in the clone.
+Every command below works as `backflow <command>` (installed), `npx backflow-cli <command>`, or from a clone as `node <script>.mjs` (`extract.mjs`, `run-all.mjs`, `pipeline.mjs`, `tokens.mjs`, `componentize.mjs`, `diff.mjs`, `screens.mjs`, `capture.mjs`, `claude-init.mjs`). Through the CLI, `out/`, saved sessions and `backflow.config.json` live in the folder you run it from; from a clone they live in the clone.
 
 ```
 backflow extract batches/test.json                 # -> out/test.figma.json
@@ -112,6 +129,9 @@ backflow extract batches/test.json --strict        # exit code 2 if any screen l
 backflow run batches/athlete                       # every *.json in the dir -> out/athlete/<batch>.figma.json + summary.json
 backflow run batches/athlete --only programs       # filter by batch file name or screen name
 backflow diff batches/test.json --screen Dashboard # -> out/diff/<slug>.{real,render,side}.png + pixel-diff report
+backflow screens --path dashboard                  # which screens are on a route (no leading slash)
+backflow capture --selection selection.json        # chosen screens from any batches -> out/sync/<id>.figma.json
+backflow claude init                               # Claude Code skill and hooks: docs/CLAUDE-SYNC.md
 ```
 
 Persian must never go through shell arguments (it turns into `???`). Put it in batch files; the extractor flags `???` in screen names, setup scripts and page text.

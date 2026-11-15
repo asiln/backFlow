@@ -4,7 +4,7 @@
 // live next to your batch files, not inside node_modules.
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const pkgDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,7 +23,7 @@ const SCRIPTS = {
 };
 
 function help() {
-  const w = Math.max(...Object.keys(SCRIPTS).map((k) => k.length), 6);
+  const w = Math.max(...Object.keys(SCRIPTS).map((k) => k.length), 'claude init'.length);
   console.log(`backflow ${pkg.version}: your running app, drawn as built in Figma.
 
 Usage: backflow <command> [args]
@@ -31,6 +31,7 @@ Usage: backflow <command> [args]
   ${'init'.padEnd(w)}  Write screens.json and backflow.config.json here to start from
 ${Object.entries(SCRIPTS).map(([k, [, , d]]) => `  ${k.padEnd(w)}  ${d}`).join('\n')}
   ${'plugin'.padEnd(w)}  Copy the Figma plugin to ./backflow-figma-plugin for Plugins > Development > Import
+  ${'claude init'.padEnd(w)}  Set up the Claude Code skill and hooks that keep Figma in step with your code
 
 Quick start:
   npx backflow-cli init                 # then list your screens in screens.json
@@ -83,6 +84,11 @@ if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') { help(); proces
 if (cmd === '--version' || cmd === '-v') { console.log(pkg.version); process.exit(0); }
 if (cmd === 'init') { init(); process.exit(0); }
 if (cmd === 'plugin') { plugin(); process.exit(0); }
+if (cmd === 'claude') {
+  if (args[0] !== 'init') { console.error('Usage: backflow claude init'); help(); process.exit(2); }
+  const r = spawnSync(process.execPath, [path.join(pkgDir, 'claude-init.mjs')], { cwd, stdio: 'inherit', env: { ...process.env, BACKFLOW_WORKDIR: cwd } });
+  process.exit(r.status ?? 1);
+}
 const s = SCRIPTS[cmd];
 if (!s) { console.error(`backflow: unknown command "${cmd}"\n`); help(); process.exit(2); }
 if (args.includes('--help')) { console.log(`Usage: backflow ${cmd} ${s[1]}\n${s[2]}.`); process.exit(0); }
