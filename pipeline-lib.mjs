@@ -96,6 +96,8 @@ export function readFrameCount(file) {
  * @param {string} o.toolDir      where saved sessions (state-<id>.json) live; cwd for shell commands
  * @param {string} o.outRoot      output root (default <toolDir>/out/final)
  * @param {Function} o.extract    async ({batchFile, outFile, reportFile, timeoutMs, step}) => { report?: [] }   throws on failure
+ * @param {Function} [o.expectedScreens]  (stepName, batch) => number: how many screens the extraction should return, when it is
+ *                                not the whole batch (backflow capture extracts a chosen part of a batch)
  * @param {Function} o.exec       async (cmd, {timeoutMs, env}) => { code, output }
  */
 export async function runPipeline(o) {
@@ -173,7 +175,7 @@ export async function runPipeline(o) {
       if (ctl.stop) break;
       const L = layoutOf(step);
       const batch = readBatch(L.batchFile);
-      const row = { batch: L.name, outDir: path.basename(L.dir), file: L.outFile, status: 'failed', expected: Array.isArray(batch.screens) ? batch.screens.length : null, got: 0, sizeBytes: null, f0Avg: null, f0Min: null, f0MinScreen: null, lowF0: [], broken: [], warned: [], attempts: [], errors: [], keptPrevious: false, seconds: 0 };
+      const row = { batch: L.name, outDir: path.basename(L.dir), file: L.outFile, status: 'failed', expected: !Array.isArray(batch.screens) ? null : o.expectedScreens ? o.expectedScreens(L.name, batch) : batch.screens.length, got: 0, sizeBytes: null, f0Avg: null, f0Min: null, f0MinScreen: null, lowF0: [], broken: [], warned: [], attempts: [], errors: [], keptPrevious: false, seconds: 0 };
       results.set(L.name, row);
       const stepStart = now();
       log(`== ${L.name} (${row.expected ?? '?'} screens)`);

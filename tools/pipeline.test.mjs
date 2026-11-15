@@ -200,3 +200,10 @@ test('renderSummaryMd lists failures, low F0 and flagged screens', () => {
       { batch: 'b', status: 'ok', expected: 2, got: 2, sizeBytes: 2048, f0Avg: 88, f0Min: 70, lowF0: [{ name: 's1', F0: 70 }], broken: [{ name: 's0', issues: ['ERROR: x'] }], warned: [], errors: [] }] });
   assert.match(md, /Failed steps/); assert.match(md, /below 90% F0/); assert.match(md, /BROKEN b: s0/); assert.match(md, /2 min 5 s/);
 });
+
+test('expectedScreens overrides the frame count check', async () => {
+  const s = setup([['a', 5, 'p1']]); const calls = [];
+  const run = (extra) => runPipeline({ batchDir: s.batchDir, manifest: { steps: [{ batch: 'a.json' }] }, toolDir: s.toolDir, outRoot: s.outRoot, extract: fakeExtractor({ a: [{ frames: 2 }] }, calls), exec: async () => ({ code: 0, output: '' }), ...extra });
+  assert.equal((await run({})).steps[0].status === 'ok', false);
+  assert.equal((await run({ expectedScreens: () => 2 })).steps[0].status, 'ok');
+});

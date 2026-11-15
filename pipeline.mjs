@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runPipeline, validateManifest } from './pipeline-lib.mjs';
 import { workDir } from './config.mjs';
 
@@ -90,4 +90,5 @@ async function main() {
   process.exit(!summary.ok ? 1 : summary.brokenScreens ? 2 : 0);
 }
 
-main().catch((e) => { console.error(e && e.stack || e); process.exit(1); });
+// only when run as a script: capture.mjs imports realExec and realExtract from this file
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) main().catch((e) => { console.error(e && e.stack || e); process.exit(1); });

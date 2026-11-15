@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { loadSyncConfig, listScreens, routeMatches } from '../sync-lib.mjs';
+import { loadSyncConfig, listScreens, routeMatches, filterBatch, mergeExports } from '../sync-lib.mjs';
 
 function tree(files) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-'));
@@ -41,4 +41,28 @@ test('loadSyncConfig: defaults and workDir', () => {
   assert.equal(c.batchesDirAbs, path.resolve(d, '../tool', 'batches'));
   assert.equal(c.when, 'auto');
   assert.deepEqual(loadSyncConfig(tree({})).watch, []);
+});
+test('filterBatch keeps batch fields and only the named screens', () => {
+  const b = { phone: 'p', width: 390, screens: [{ name: 'A', path: '/a' }, { name: 'B', path: '/b' }, { path: '/c' }] };
+  const f = filterBatch(b, new Set(['B', '/c']));
+  assert.deepEqual(f.screens.map((s) => s.name || s.path), ['B', '/c']);
+  assert.equal(f.phone, 'p'); assert.equal(b.screens.length, 3);
+});
+test('mergeExports renames colliding asset ids everywhere they are used', () => {
+  const d = tree({
+    'x.figma.json': { figmaLift: 1, name: 'x', frames: [{ name: 'X', asset: 'a0', children: [{ layers: [{ asset: 'a0' }] }] }], assets: { a0: 'IMG-X' } },
+    'y.figma.json': { figmaLift: 1, name: 'y', frames: [{ name: 'Y', children: [{ asset: 'a0' }] }], assets: { a0: 'IMG-Y' } },
+    'z.figma.json': { figmaLift: 1, name: 'z', frames: [{ name: 'Z' }] },
+  });
+  const m = mergeExports(['x', 'y', 'z'].map((n) => path.join(d, n + '.figma.json')), 'Backflow sync T');
+  assert.equal(m.name, 'Backflow sync T'); assert.equal(m.figmaLift, 1);
+  assert.deepEqual(m.frames.map((f) => f.name), ['X', 'Y', 'Z']);
+  assert.equal(m.assets[m.frames[0].asset], 'IMG-X');
+  assert.equal(m.assets[m.frames[0].children[0].layers[0].asset], 'IMG-X');
+  assert.equal(m.assets[m.frames[1].children[0].asset], 'IMG-Y');
+  assert.equal(Object.keys(m.assets).length, 2);
+});
+test('mergeExports without assets leaves the key out', () => {
+  const d = tree({ 'z.figma.json': { figmaLift: 1, frames: [{ name: 'Z' }] } });
+  assert.ok(!('assets' in mergeExports([path.join(d, 'z.figma.json')], 'n')));
 });

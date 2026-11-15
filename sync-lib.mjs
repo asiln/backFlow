@@ -57,3 +57,28 @@ export function routeMatches(route, screenPath) {
   };
   return walk(0, 0);
 }
+
+// A copy of a batch that holds only the named screens. A screen without a name goes by its path, as in runBatch.
+export function filterBatch(batch, names) {
+  return { ...batch, screens: (batch.screens || []).filter((s) => names.has(s.name || s.path)) };
+}
+
+// Several exports as one import file. Each export numbers its shared images from a0, so the ids are
+// prefixed per file (f0_a0, f1_a0) in the table and wherever a node or one of its layers points at them.
+export function mergeExports(files, name) {
+  const frames = []; const assets = {};
+  files.forEach((file, i) => {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const rename = (id) => `f${i}_${id}`;
+    for (const [id, v] of Object.entries(data.assets || {})) assets[rename(id)] = v;
+    (function walk(n) {
+      if (n.asset) n.asset = rename(n.asset);
+      for (const l of n.layers || []) if (l.asset) l.asset = rename(l.asset);
+      (n.children || []).forEach(walk);
+    })({ children: data.frames || [] });
+    frames.push(...(data.frames || []));
+  });
+  const out = { figmaLift: 1, name, frames };
+  if (Object.keys(assets).length) out.assets = assets;
+  return out;
+}

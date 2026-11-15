@@ -18,6 +18,7 @@ const SCRIPTS = {
   tokens: ['tokens.mjs', '--in "<glob>" [--out <dir>] [--report]', 'Harvest colours, text styles, radii and spacing into tokens.json'],
   components: ['componentize.mjs', '--in "<glob>" [--out <dir>] [--report]', 'Find repeated UI and write _library.json'],
   screens: ['screens.mjs', '[--path <route>] [--json]', 'List the screens in your batch files, by route'],
+  capture: ['capture.mjs', '--selection <file> [--out <file>]', 'Capture chosen screens across batches into one file'],
   diff: ['diff.mjs', '<batch.json> --screen <name> [--ls]', 'Pixel-compare a real screenshot with a re-render of the JSON'],
 };
 
