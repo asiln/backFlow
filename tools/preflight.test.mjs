@@ -42,3 +42,11 @@ test('no batches is a problem', () => {
   const { out } = run(tree({ 'backflow.config.json': { baseUrl: DEAD } }), { BACKFLOW_TEST_PASSWORD: 'x' });
   assert.equal(out.screens, 0); assert.ok(out.problems.some((p) => /no batch files/.test(p)));
 });
+test('an app that listens on IPv4 only is reachable through "localhost"', async () => {
+  const http = await import('node:http'); const { spawn } = await import('node:child_process');
+  const server = http.createServer((q, s) => s.end('ok')); await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const d = tree({ 'backflow.config.json': { baseUrl: `http://localhost:${server.address().port}` }, 'batches/a.json': BATCH });
+  const out = await new Promise((resolve) => { let o = ''; const c = spawn(process.execPath, [script], { cwd: d, env: { ...process.env, BACKFLOW_WORKDIR: d, BACKFLOW_TEST_PASSWORD: 'x' } }); c.stdout.on('data', (b) => { o += b; }); c.on('close', () => resolve(JSON.parse(o.trim().split('\n').pop()))); });
+  server.close();
+  assert.equal(out.appReachable, true); assert.deepEqual(out.problems, []);
+});

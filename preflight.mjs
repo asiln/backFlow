@@ -21,9 +21,16 @@ try { cfg = loadConfig(); } catch (e) { problems.push(`${file} is not valid JSON
 
 let appReachable = false;
 if (cfg) {
-  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 5000);
-  try { await fetch(cfg.baseUrl, { signal: ctl.signal, redirect: 'manual' }); appReachable = true; } catch (e) { /* not reachable */ }
-  clearTimeout(timer);
+  // "localhost" can resolve to ::1 first, and some machines block or do not serve IPv6 loopback. A browser
+  // falls back to 127.0.0.1 by itself, so the extractor works there: try the same before calling it down.
+  const urls = [cfg.baseUrl];
+  try { const u = new URL(cfg.baseUrl); if (u.hostname === 'localhost') { u.hostname = '127.0.0.1'; urls.push(u.href); } } catch (e) { /* bad URL: fetch reports it */ }
+  for (const url of urls) {
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 5000);
+    try { await fetch(url, { signal: ctl.signal, redirect: 'manual' }); appReachable = true; } catch (e) { /* not reachable */ }
+    clearTimeout(timer);
+    if (appReachable) break;
+  }
   if (!appReachable) problems.push(`the app does not answer at ${cfg.baseUrl}`);
   if (!cfg.password) problems.push('no test password: set $BACKFLOW_TEST_PASSWORD, or "password" in the Backflow config file');
 }
