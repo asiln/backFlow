@@ -49,7 +49,7 @@ Write the exact screen names with the Write tool to `.backflow/selection.json`:
 { "screens": ["Athlete / Dashboard / Home / 390", "Athlete / Dashboard / Notifications panel / 390"] }
 ```
 
-Run `npx backflow-cli capture --selection .backflow/selection.json`. It can take minutes: batches with setup scripts reset their test accounts first. The last output line is JSON:
+Run `npx backflow-cli capture --selection .backflow/selection.json`. It can take minutes: a batch listed in a `_pipeline.json` runs that pipeline's setup and cleanup scripts, which may reset test accounts. If the progress output says `preflight failed`, report its message; the screens of that pipeline come back as `missing`. The last output line is JSON:
 
 ```json
 { "id": "20261115-130021", "file": "/abs/out/sync/20261115-130021.figma.json", "captured": [], "broken": [], "missing": [], "unknown": [], "duplicates": [] }

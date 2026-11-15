@@ -82,3 +82,37 @@ export function mergeExports(files, name) {
   if (Object.keys(assets).length) out.assets = assets;
   return out;
 }
+
+// Which pipeline run captures which batch. A batch runs under the _pipeline.json that lists it, also when that
+// manifest sits in another folder ("../auth/otp.json"), so its before/after hooks are kept. A batch no
+// manifest lists runs plainly from its own folder. Steps keep everything but onlyIfMissing.
+export function planCapture(batchesDirAbs, batchFiles) {
+  const want = new Set(batchFiles.map((f) => path.resolve(f)));
+  const groups = new Map();           // batchDir -> { batchDir, manifest }
+  const taken = new Set();
+  (function walk(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) { if (!e.name.startsWith('_')) walk(path.join(dir, e.name)); continue; }
+      if (e.name !== '_pipeline.json') continue;
+      let manifest;
+      try { manifest = JSON.parse(fs.readFileSync(path.join(dir, e.name), 'utf8')); } catch (err) { continue; }
+      if (!manifest || !Array.isArray(manifest.steps)) continue;
+      const steps = [];
+      for (const s of manifest.steps) {
+        const file = path.resolve(dir, String(s.batch));
+        if (!want.has(file) || taken.has(file)) continue;
+        taken.add(file);
+        const step = { ...s }; delete step.onlyIfMissing;
+        steps.push(step);
+      }
+      if (steps.length) groups.set(dir, { batchDir: dir, manifest: { ...manifest, steps } });
+    }
+  })(batchesDirAbs);
+  for (const file of want) {
+    if (taken.has(file)) continue;
+    const dir = path.dirname(file);
+    if (!groups.has(dir)) groups.set(dir, { batchDir: dir, manifest: { steps: [] } });
+    groups.get(dir).manifest.steps.push({ batch: path.basename(file) });
+  }
+  return [...groups.values()];
+}

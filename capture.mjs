@@ -10,7 +10,7 @@
 // Exit code 0: every chosen screen captured. 2: some captured, some not. 1: nothing captured.
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadSyncConfig, listScreens, filterBatch, mergeExports } from './sync-lib.mjs';
+import { loadSyncConfig, listScreens, filterBatch, mergeExports, planCapture } from './sync-lib.mjs';
 import { runPipeline } from './pipeline-lib.mjs';
 
 const args = process.argv.slice(2);
@@ -44,37 +44,25 @@ for (const s of all.screens) {
 }
 const unknown = wanted.filter((n) => !byName.has(n));
 
-// folder -> batch file -> Set of names
-const folders = new Map();
+// batch file -> Set of chosen names
+const chosen = new Map();
 for (const n of wanted) {
   const s = byName.get(n); if (!s) continue;
-  const dir = path.dirname(s.batchFile);
-  if (!folders.has(dir)) folders.set(dir, new Map());
-  const batches = folders.get(dir);
-  if (!batches.has(s.batchFile)) batches.set(s.batchFile, new Set());
-  batches.get(s.batchFile).add(n);
+  const file = path.resolve(s.batchFile);
+  if (!chosen.has(file)) chosen.set(file, new Set());
+  chosen.get(file).add(n);
 }
+const namesOf = (batchFile) => chosen.get(path.resolve(batchFile));
 
 const outRoot = path.join(cfg.workDirAbs, '.backflow', 'capture', id);
 const outputs = []; const broken = [];
 
-for (const [batchDir, batches] of folders) {
-  let manifest = { steps: [] };
-  const manifestFile = path.join(batchDir, '_pipeline.json');
-  if (fs.existsSync(manifestFile)) {
-    try { manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')); } catch (e) { log(`ignoring ${manifestFile}: ${e.message}`); }
-  }
-  const chosen = new Map([...batches].map(([file, names]) => [path.resolve(file), names]));
-  const steps = (manifest.steps || []).filter((s) => chosen.has(path.resolve(batchDir, s.batch))).map((s) => { const c = { ...s }; delete c.onlyIfMissing; return c; });
-  const listed = new Set(steps.map((s) => path.resolve(batchDir, s.batch)));
-  for (const file of chosen.keys()) if (!listed.has(file)) steps.push({ batch: path.relative(batchDir, file).split(path.sep).join('/') });
-  const namesOf = (batchFile) => chosen.get(path.resolve(batchFile));
-
+for (const { batchDir, manifest } of planCapture(cfg.batchesDirAbs, [...chosen.keys()])) {
   let summary;
   try {
     summary = await runPipeline({
-      batchDir, manifest: { ...manifest, steps }, toolDir: cfg.workDirAbs, outRoot, exec: realExec, log,
-      expectedScreens: (stepName) => { for (const [file, names] of chosen) if (path.basename(file, '.json') === stepName) return names.size; return 0; },
+      batchDir, manifest, toolDir: cfg.workDirAbs, outRoot, exec: realExec, log,
+      expectedScreens: (stepName) => { for (const s of manifest.steps) if (path.basename(s.batch, '.json') === stepName) return namesOf(path.resolve(batchDir, s.batch)).size; return 0; },
       extract: async (o) => {
         const names = namesOf(o.batchFile);
         const part = path.join(outRoot, '_batches', path.basename(path.dirname(o.batchFile)), path.basename(o.batchFile));

@@ -80,7 +80,7 @@ backflow capture --selection .backflow/selection.json [--out <file>]
 - **Routes have no leading slash.** Git Bash on Windows rewrites `/dashboard` into a file path; `screens` refuses a value that was rewritten. The root route is `--path ""`. `[id]`, `:id`, `[...slug]`, `[[...slug]]` and `(group)` are understood.
 - **`screens` exits with 2** when two screens share a name (it prints `duplicate screen name: …` on stderr and still lists everything). Frames are matched by name, so names should be unique.
 - **The selection file** is `{ "screens": ["<exact name>", ...] }`. Names go through a file because non-ASCII text in shell arguments turns into `???`.
-- **`capture`** runs each batch folder through the pipeline runner, so `_pipeline.json` still applies: `preflight`, the step's `before` / `after`, `retries`, `deleteState`, `finally`. Only steps that hold a chosen screen run. Progress goes to stderr. The last stdout line is the result:
+- **`capture`** runs each batch folder through the pipeline runner, so `_pipeline.json` still applies: `preflight`, the step's `before` / `after`, `retries`, `deleteState`, `finally`. Only steps that hold a chosen screen run. A batch runs under the manifest that lists it, also when that manifest is in another folder (`"batch": "../auth/otp.json"`); a batch no manifest lists runs plainly. Mind what your `preflight` and `finally` do: they run for every capture that touches that manifest, and `finally` runs even when `preflight` fails. Progress goes to stderr. The last stdout line is the result:
 
   ```json
   { "id": "20261115-130021", "file": "/abs/out/sync/20261115-130021.figma.json",

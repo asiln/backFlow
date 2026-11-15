@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { loadSyncConfig, listScreens, routeMatches, filterBatch, mergeExports } from '../sync-lib.mjs';
+import { loadSyncConfig, listScreens, routeMatches, filterBatch, mergeExports, planCapture } from '../sync-lib.mjs';
 
 function tree(files) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-'));
@@ -65,4 +65,27 @@ test('mergeExports renames colliding asset ids everywhere they are used', () => 
 test('mergeExports without assets leaves the key out', () => {
   const d = tree({ 'z.figma.json': { figmaLift: 1, frames: [{ name: 'Z' }] } });
   assert.ok(!('assets' in mergeExports([path.join(d, 'z.figma.json')], 'n')));
+});
+test('planCapture runs a batch under the manifest that lists it, even from another folder', () => {
+  const d = tree({
+    'batches/athlete/_pipeline.json': { preflight: ['pre'], finally: ['fin'], steps: [
+      { batch: 'a.json', retries: 1, onlyIfMissing: true },
+      { batch: 'b.json' },
+      { batch: '../auth/otp.json', before: ['otp on'], after: ['otp off'] }] },
+    'batches/athlete/a.json': { screens: [] }, 'batches/athlete/b.json': { screens: [] },
+    'batches/auth/otp.json': { screens: [] }, 'batches/auth/login.json': { screens: [] },
+    'batches/coach/c.json': { screens: [] },
+  });
+  const B = path.join(d, 'batches'); const f = (p) => path.join(B, p);
+  const groups = planCapture(B, [f('auth/otp.json'), f('athlete/a.json'), f('auth/login.json'), f('coach/c.json')]);
+  const byDir = Object.fromEntries(groups.map((g) => [path.basename(g.batchDir), g.manifest]));
+  assert.deepEqual(Object.keys(byDir).sort(), ['athlete', 'auth', 'coach']);
+  assert.deepEqual(byDir.athlete.steps, [{ batch: 'a.json', retries: 1 }, { batch: '../auth/otp.json', before: ['otp on'], after: ['otp off'] }]);
+  assert.deepEqual(byDir.athlete.preflight, ['pre']); assert.deepEqual(byDir.athlete.finally, ['fin']);
+  assert.deepEqual(byDir.auth, { steps: [{ batch: 'login.json' }] });
+  assert.deepEqual(byDir.coach, { steps: [{ batch: 'c.json' }] });
+});
+test('planCapture ignores a broken manifest', () => {
+  const d = tree({ 'batches/x/_pipeline.json': '{ nope', 'batches/x/a.json': { screens: [] } });
+  assert.deepEqual(planCapture(path.join(d, 'batches'), [path.join(d, 'batches/x/a.json')]).map((g) => g.manifest), [{ steps: [{ batch: 'a.json' }] }]);
 });
