@@ -13,3 +13,7 @@ fixtures/big.png
 
 .vercel
 .env*
+
+# local agent state
+.backflow/
+.superpowers/
