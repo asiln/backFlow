@@ -48,6 +48,7 @@
     "config.mjs",
     "sync-lib.mjs",
     "screens.mjs",
+    "preflight.mjs",
     "capture.mjs",
     "claude-init.mjs",
     "claude/",

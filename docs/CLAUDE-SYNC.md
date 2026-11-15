@@ -53,6 +53,7 @@ You also need what Backflow always needs (batch files, `backflow.config.json`, a
 | `watch` | Globs for files that count as visual changes. `**` any depth, `*` within one folder, `?` one character. Forward slashes, relative to the project root. |
 | `batchesDir` | The batches folder, relative to `workDir`. |
 | `when` | `auto`: sync when the work is done. `ask`: ask the user first. |
+| `cli` | Optional. The command the skill runs instead of `npx backflow-cli`, for a pinned or local copy: `"node ../backflow/bin/backflow.mjs"`. |
 | `sources` | Optional. Glob → screen-name patterns, for files where tracing imports gives the wrong screens. |
 
 ## What happens on a sync
@@ -71,12 +72,14 @@ If the app is not running, the test password is missing or Figma is not connecte
 
 ```
 backflow claude init                          # set up or refresh the sync in this project
+backflow preflight                            # can a capture run here? one JSON line with a "problems" list
 backflow screens                              # every screen: name, path, folder/batch
 backflow screens --path dashboard/billing     # the screens on one route
 backflow screens --path "coach/clients/[id]" --json
 backflow capture --selection .backflow/selection.json [--out <file>]
 ```
 
+- **`preflight`** reads the Backflow config the way the extractor does, so `figma-lift.config.json` and `$FIGMA_LIFT_TEST_PASSWORD` count. No config file is fine (defaults apply). It never prints the password. The skill runs it instead of checking files itself.
 - **Routes have no leading slash.** Git Bash on Windows rewrites `/dashboard` into a file path; `screens` refuses a value that was rewritten. The root route is `--path ""`. `[id]`, `:id`, `[...slug]`, `[[...slug]]` and `(group)` are understood.
 - **`screens` exits with 2** when two screens share a name (it prints `duplicate screen name: …` on stderr and still lists everything). Frames are matched by name, so names should be unique.
 - **The selection file** is `{ "screens": ["<exact name>", ...] }`. Names go through a file because non-ASCII text in shell arguments turns into `???`.
@@ -108,7 +111,7 @@ backflow capture --selection .backflow/selection.json [--out <file>]
 | `claude/claude-md-block.md` | The block `init` puts in `CLAUDE.md`. |
 | `claude-init.mjs` | `backflow claude init`. |
 | `sync-lib.mjs` | Settings, screen listing, route matching, batch filtering, export merging. No browser. |
-| `screens.mjs`, `capture.mjs` | The two CLI commands. |
+| `preflight.mjs`, `screens.mjs`, `capture.mjs` | The CLI commands the skill runs. |
 | `pipeline-lib.mjs` | `runPipeline` takes an optional `expectedScreens(stepName, batch)` so a partial capture is not refused as incomplete. |
 
 State and formats:

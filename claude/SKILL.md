@@ -9,6 +9,8 @@ Keeps the Figma file in step with the code. A hook records every edit to a visua
 
 Settings are in `backflow.sync.json` in the project root. Run every command from the project root.
 
+**The CLI.** Commands below are written `npx backflow-cli <command>`. If `backflow.sync.json` has a `cli` field, use its value instead of `npx backflow-cli` (for example `node ../backflow/bin/backflow.mjs screens --path dashboard`). If a command answers `unknown command`, the installed backflow-cli is older than 1.1.0: say so and stop.
+
 ## Rules
 
 - **Never hold up coding work.** If the app is not running, the password is missing or Figma is not connected, say which one in a single sentence, leave the pending list as it is, and stop.
@@ -23,8 +25,10 @@ Settings are in `backflow.sync.json` in the project root. Run every command from
 ### 1. Preflight
 
 1. `node .claude/hooks/backflow-hook.mjs status` lists the pending files. Nothing pending and the user did not ask for a sync: stop.
-2. Read `backflow.sync.json`, and `backflow.config.json` in its `workDir`, for `baseUrl`.
-3. Check: the app answers at `baseUrl`; `$BACKFLOW_TEST_PASSWORD` is set (or `password` is in the config); the Figma MCP tools are available (`use_figma`).
+2. Run `npx backflow-cli preflight`. It prints one JSON line with a `problems` list. Do not check the config files or the password yourself: the command knows where they are and which older names still count. If `problems` is not empty, report those lines and stop.
+3. Check that the Figma MCP tools are available (`use_figma`). If not, say so and stop.
+
+An empty `figmaUrl` is not a reason to stop. You ask for it in step 4, after the capture.
 
 ### 2. Find the affected screens
 

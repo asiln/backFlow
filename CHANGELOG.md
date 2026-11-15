@@ -6,6 +6,8 @@ Claude Code sync: the Figma file follows the code without anyone asking. Guide: 
 
 - `backflow claude init` sets up a project: the `backflow-sync` skill, two hooks in `.claude/settings.json`, a block in `CLAUDE.md` and `backflow.sync.json`. Safe to run again; it keeps your other hooks and settings.
 - A hook records edits to visual files and reminds Claude once when Figma is behind. Pending files survive across sessions.
+- `backflow preflight` checks that a capture can run (config, app, test password, batches) and prints the problems as JSON. It accepts the pre-1.0 config and variable names.
+- `backflow.sync.json` takes an optional `cli` field: the command the skill runs instead of `npx backflow-cli`.
 - `backflow screens [--path <route>] [--json]` lists the screens in your batch files, by route. Dynamic routes (`[id]`, `:id`, `[...slug]`) are understood. Exit code 2 when two screens share a name.
 - `backflow capture --selection <file>` captures chosen screens from any number of batches into one import file, running each batch's `_pipeline.json` hooks. Shared image ids are renamed so exports merge safely.
 - A placement script for Figma MCP servers moves each re-captured frame to the old frame's position and parks the old one on a `Backflow superseded` page. Nothing is deleted. Tested against a fake of the Plugin API; not yet verified in a real Figma file.

@@ -120,7 +120,7 @@ Backflow is an independent open-source project and is not affiliated with Figma,
 
 # Reference
 
-Every command below works as `backflow <command>` (installed), `npx backflow-cli <command>`, or from a clone as `node <script>.mjs` (`extract.mjs`, `run-all.mjs`, `pipeline.mjs`, `tokens.mjs`, `componentize.mjs`, `diff.mjs`, `screens.mjs`, `capture.mjs`, `claude-init.mjs`). Through the CLI, `out/`, saved sessions and `backflow.config.json` live in the folder you run it from; from a clone they live in the clone.
+Every command below works as `backflow <command>` (installed), `npx backflow-cli <command>`, or from a clone as `node <script>.mjs` (`extract.mjs`, `run-all.mjs`, `pipeline.mjs`, `tokens.mjs`, `componentize.mjs`, `diff.mjs`, `preflight.mjs`, `screens.mjs`, `capture.mjs`, `claude-init.mjs`). Through the CLI, `out/`, saved sessions and `backflow.config.json` live in the folder you run it from; from a clone they live in the clone.
 
 ```
 backflow extract batches/test.json                 # -> out/test.figma.json
@@ -129,6 +129,7 @@ backflow extract batches/test.json --strict        # exit code 2 if any screen l
 backflow run batches/athlete                       # every *.json in the dir -> out/athlete/<batch>.figma.json + summary.json
 backflow run batches/athlete --only programs       # filter by batch file name or screen name
 backflow diff batches/test.json --screen Dashboard # -> out/diff/<slug>.{real,render,side}.png + pixel-diff report
+backflow preflight                                 # can a capture run here? prints the problems as JSON
 backflow screens --path dashboard                  # which screens are on a route (no leading slash)
 backflow capture --selection selection.json        # chosen screens from any batches -> out/sync/<id>.figma.json
 backflow claude init                               # Claude Code skill and hooks: docs/CLAUDE-SYNC.md

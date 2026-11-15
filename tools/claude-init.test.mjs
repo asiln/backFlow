@@ -16,7 +16,7 @@ function tree(files) {
 test('skill has frontmatter and names every command it relies on', () => {
   const s = read('claude/SKILL.md').replace(/\r\n/g, '\n');
   assert.match(s, /^---\nname: backflow-sync\ndescription: Use when /);
-  for (const needle of ['backflow-hook.mjs status', 'backflow-hook.mjs clear', 'backflow-cli screens --path', 'backflow-cli capture --selection', '.backflow/selection.json', 'place.js', "mode: 'plan'", "mode: 'apply'", 'figmaUrl', 'Backflow superseded']) assert.ok(s.includes(needle), needle);
+  for (const needle of ['backflow-hook.mjs status', 'backflow-hook.mjs clear', 'backflow-cli preflight', '`cli` field', 'backflow-cli screens --path', 'backflow-cli capture --selection', '.backflow/selection.json', 'place.js', "mode: 'plan'", "mode: 'apply'", 'figmaUrl', 'Backflow superseded']) assert.ok(s.includes(needle), needle);
 });
 test('CLAUDE.md block is short and marked', () => {
   const b = read('claude/claude-md-block.md').trim();
@@ -26,7 +26,7 @@ test('CLAUDE.md block is short and marked', () => {
 test('every shipped claude file is in package.json files', () => {
   const files = JSON.parse(read('package.json')).files;
   assert.ok(files.includes('claude/'));
-  for (const f of ['sync-lib.mjs', 'screens.mjs', 'capture.mjs', 'claude-init.mjs']) assert.ok(files.includes(f), f);
+  for (const f of ['sync-lib.mjs', 'screens.mjs', 'capture.mjs', 'preflight.mjs', 'claude-init.mjs']) assert.ok(files.includes(f), f);
 });
 
 test('fresh project: everything is created and the hook file runs', () => {

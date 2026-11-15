@@ -17,6 +17,7 @@ const SCRIPTS = {
   pipeline: ['pipeline.mjs', '<batches dir> [--dry-run] [--only <step>] [--from <step>] [--out <dir>]', 'Run _pipeline.json: setup, capture and cleanup per batch'],
   tokens: ['tokens.mjs', '--in "<glob>" [--out <dir>] [--report]', 'Harvest colours, text styles, radii and spacing into tokens.json'],
   components: ['componentize.mjs', '--in "<glob>" [--out <dir>] [--report]', 'Find repeated UI and write _library.json'],
+  preflight: ['preflight.mjs', '', 'Check that a capture can run here: config, app, test password, batches'],
   screens: ['screens.mjs', '[--path <route>] [--json]', 'List the screens in your batch files, by route'],
   capture: ['capture.mjs', '--selection <file> [--out <file>]', 'Capture chosen screens across batches into one file'],
   diff: ['diff.mjs', '<batch.json> --screen <name> [--ls]', 'Pixel-compare a real screenshot with a re-render of the JSON'],
